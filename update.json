@@ -1,1 +1,1 @@
-{"versionCode": 42, "versionName": "1.0.42", "apk": "https://raw.githubusercontent.com/mrehan004/gold-signals-app/main/app/GoldSignals.apk?v=42", "notes": "Fix: TV chart and TradingView views were blank because the chart area had zero height."}
+{"versionCode": 44, "versionName": "1.0.44", "apk": "https://raw.githubusercontent.com/mrehan004/gold-signals-app/main/app/GoldSignals.apk?v=44", "notes": "Uses far fewer Twelve Data requests (saved candles). Switches to Binance PAXG automatically if the limit is hit. Free fundamentals (Treasury yields, dollar, news, calendar)."}
