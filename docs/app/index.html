@@ -34,97 +34,136 @@
 <link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
 /* ════════ PART 1 · LOOK ════════ */
+/* Change the colours here. Everything 3D (cards, keys, shadows) is made from them. */
 :root {
   --font: "Hanken Grotesk", system-ui, sans-serif;
   --text: 16px;          /* base text size */
-  --round: 14px;         /* corner roundness of cards */
+  --round: 20px;         /* corner roundness of cards */
+  --depth: 1;            /* 3D strength: 0 = flat, 1 = normal, 1.6 = strong */
 }
 :root[data-look=midnight] {   /* dark theme (default) */
   color-scheme: dark;
-  --bg: #0b0b0d; --card: #17171b; --card2: #202026; --hi: #2a2516; --line: #2c2c33;
-  --ink: #f2f2f2; --soft: #c4c4cc; --mute: #9a9aa4;
-  --gold: #d4af37; --on-gold: #0b0b0d; --up: #22c58b; --down: #f26a6a; --blue: #5aa9f5;
+  --bg: #121216; --card: #1d1d23; --card2: #2a2a32; --hi: #2e2817; --line: #34343d;
+  --ink: #f5f4f1; --soft: #cbcad0; --mute: #a3a2ad;
+  --gold: #dcb640; --on-gold: #161204; --up: #2ccb92; --down: #f57272; --blue: #64aff7;
+  --screen: #0c0c0f; --light: 255 255 255; --shade: 0 0 0; --shine: .1; --dark: .55; --lamp: #4a3c17;
 }
 :root[data-look=light] {      /* light theme */
   color-scheme: light;
-  --bg: #f4f6f9; --card: #ffffff; --card2: #eef1f5; --hi: #fff3cf; --line: #dde2e9;
-  --ink: #151a22; --soft: #3d4552; --mute: #5d6675;
-  --gold: #8a6300; --on-gold: #ffffff; --up: #0a7a4d; --down: #c9333a; --blue: #1d6fc2;
+  --bg: #e6eaf0; --card: #f6f8fb; --card2: #e2e7ee; --hi: #fbeec6; --line: #ccd3dd;
+  --ink: #151a22; --soft: #3a424f; --mute: #535c6a;
+  --gold: #7d5900; --on-gold: #ffffff; --up: #08704a; --down: #bd2a32; --blue: #1a65b3;
+  --screen: #fdfdfe; --light: 255 255 255; --shade: 60 72 96; --shine: 1; --dark: .26; --lamp: #fff6dc;
+}
+:root {   /* the 3D recipe: lit top edge, dark bottom edge, soft shadow on the desk */
+  --face: linear-gradient(165deg, color-mix(in srgb, var(--card), rgb(var(--light)) 7%), var(--card) 60%);
+  --raise: inset 0 1px 0 rgb(var(--light) / var(--shine)), inset 0 -1px 0 rgb(var(--shade) / .18), 0 calc(2px * var(--depth)) calc(4px * var(--depth)) rgb(var(--shade) / calc(var(--dark) * .7)), 0 calc(16px * var(--depth)) calc(30px * var(--depth)) calc(-12px * var(--depth)) rgb(var(--shade) / var(--dark));
+  --float: inset 0 1px 0 rgb(var(--light) / var(--shine)), 0 calc(4px * var(--depth)) calc(8px * var(--depth)) rgb(var(--shade) / calc(var(--dark) * .6)), 0 calc(24px * var(--depth)) calc(44px * var(--depth)) calc(-10px * var(--depth)) rgb(var(--shade) / calc(var(--dark) * 1.3));
+  --well: inset 0 calc(2px * var(--depth)) calc(5px * var(--depth)) rgb(var(--shade) / var(--dark)), inset 0 -1px 0 rgb(var(--light) / var(--shine));
+  --key: calc(3px * var(--depth));                /* how far a button stands up */
+  --ease: cubic-bezier(.2, .8, .2, 1);
 }
 * { box-sizing: border-box; min-width: 0; }
 html { background: var(--bg); }
-body { margin: 0; background: var(--bg); color: var(--ink); font: var(--text)/1.5 var(--font); overflow-x: clip; }
-h1, h2, h3, p { margin: 0; }
+body { margin: 0; color: var(--ink); font: var(--text)/1.5 var(--font); overflow-x: clip; }
+body::before { content: ""; position: fixed; inset: 0; z-index: -1; background: radial-gradient(70% 55% at 62% -8%, var(--lamp), transparent 72%), var(--bg); }
+h1, h2, h3, p { margin: 0; text-wrap: pretty; }
 h1 { font-size: 1.25rem; font-weight: 700; color: var(--gold); }
-h2 { font-size: 1.15rem; font-weight: 700; }
+h2 { font-size: 1.2rem; font-weight: 700; line-height: 1.3; }
 h3 { font-size: 1rem; font-weight: 700; }
 small, .mute { color: var(--mute); font-size: .84rem; }
 .num { font-variant-numeric: tabular-nums; }
 .up { color: var(--up); } .down { color: var(--down); } .gold { color: var(--gold); } .soft { color: var(--soft); }
 a { color: var(--gold); }
 button, input, select, textarea { font: inherit; color: inherit; }
-button { min-height: 44px; padding: 0 16px; border: 1px solid var(--line); border-radius: 10px; background: var(--card); cursor: pointer; }
-button:hover { border-color: var(--gold); }
-button.main { background: var(--gold); color: var(--on-gold); border-color: var(--gold); font-weight: 700; }
+/* buttons are keys: they stand up, and go down when pressed or switched on */
+button { --side: color-mix(in srgb, var(--card2), rgb(var(--shade)) 45%); min-height: 44px; padding: 0 16px; border: 0; border-radius: 12px; cursor: pointer;
+  background: linear-gradient(180deg, color-mix(in srgb, var(--card2), rgb(var(--light)) 9%), var(--card2));
+  box-shadow: inset 0 1px 0 rgb(var(--light) / var(--shine)), 0 var(--key) 0 var(--side), 0 calc(var(--key) + 4px) 10px rgb(var(--shade) / calc(var(--dark) * .6));
+  transition: transform .12s var(--ease), box-shadow .12s var(--ease), color .12s; }
+@media (hover: hover) { button:hover:not(:disabled) { color: var(--gold); } button.main:hover:not(:disabled) { color: var(--on-gold); filter: brightness(1.08); } }
+button:active:not(:disabled), .pick button[aria-pressed=true] { transform: translateY(var(--key)); box-shadow: var(--well); }
+.pick button[aria-pressed=true] { background: var(--hi); color: var(--gold); font-weight: 700; }
+button.main { --side: color-mix(in srgb, var(--gold), #000 48%); background: linear-gradient(180deg, color-mix(in srgb, var(--gold), #fff 22%), var(--gold) 70%); color: var(--on-gold); font-weight: 700; }
+:root[data-look=light] button.main { background: linear-gradient(180deg, color-mix(in srgb, var(--gold), #fff 8%), var(--gold) 70%); }
 button:disabled { opacity: .55; cursor: default; }
-:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
-input:not([type=checkbox]), select, textarea { width: 100%; min-height: 44px; padding: 8px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); font-size: 16px; }
+:focus-visible { outline: 3px solid var(--gold); outline-offset: 3px; }
+input:not([type=checkbox]), select, textarea { width: 100%; min-height: 46px; padding: 9px 14px; border: 0; border-radius: 12px; background: var(--screen); box-shadow: var(--well), 0 0 0 1px var(--line); font-size: 16px; }
 input[type=checkbox] { width: 22px; height: 22px; accent-color: var(--gold); flex: none; }
 svg.ic { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 
-/* frame: bottom bar on a phone, side bar on a wide screen */
-#top { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 16px; }
+/* frame: floating dock on a phone, floating side rail on a wide screen */
+#top { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 14px 16px 12px; }
 #top .live { text-align: right; line-height: 1.25; }
 #top .live b { font-size: 1.15rem; }
-#nav { position: fixed; inset: auto 0 0 0; z-index: 5; display: flex; background: var(--card); border-top: 1px solid var(--line); padding-bottom: env(safe-area-inset-bottom); }
-#nav button { flex: 1; display: grid; justify-items: center; align-content: center; gap: 2px; min-height: 60px; padding: 4px; border: 0; border-radius: 0; background: none; color: var(--mute); font-size: .8rem; }
-#nav button[aria-current=page] { color: var(--gold); font-weight: 700; }
-#view { padding: 0 16px 96px; max-width: 1320px; margin: 0 auto; }
+#nav { position: fixed; inset: auto 12px calc(12px + env(safe-area-inset-bottom)) 12px; z-index: 5; display: flex; gap: 4px; padding: 6px; border-radius: 24px; background: var(--face); box-shadow: var(--float); }
+#nav button { flex: 1; display: grid; justify-items: center; align-content: center; gap: 2px; min-height: 56px; padding: 4px 2px; border-radius: 18px; background: none; box-shadow: none; color: var(--mute); font-size: .8rem; }
+#nav button[aria-current=page] { --side: color-mix(in srgb, var(--gold), #000 48%); color: var(--on-gold); font-weight: 700; background: linear-gradient(180deg, color-mix(in srgb, var(--gold), #fff 14%), var(--gold)); box-shadow: inset 0 1px 0 rgb(255 255 255 / .45), 0 var(--key) 0 var(--side), 0 8px 16px rgb(var(--shade) / var(--dark)); transform: translateY(calc(var(--key) * -1)); }
+#view { padding: 0 16px 116px; max-width: 1320px; margin: 0 auto; }
 @media (min-width: 900px) {
-  body { padding-left: 104px; }
-  #nav { inset: 0 auto 0 0; width: 104px; flex-direction: column; justify-content: flex-start; padding-top: 72px; border-top: 0; border-right: 1px solid var(--line); }
-  #nav button { flex: none; min-height: 72px; }
-  #top, #view { padding-inline: 28px; }
+  body { padding-left: 116px; }
+  #nav { inset: 16px auto 16px 16px; width: 92px; flex-direction: column; justify-content: center; gap: 10px; }
+  #nav button { flex: none; min-height: 70px; }
+  #top, #view { padding-inline: 24px; }
   #top { max-width: 1320px; margin: 0 auto; }
   #view { padding-bottom: 40px; }
 }
 /* building blocks */
-.card { background: var(--card); border-radius: var(--round); padding: 16px; }
-.card.hi { background: var(--hi); }
-.stack > * + * { margin-top: 12px; }
-.row { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; }
+.card { position: relative; background: var(--face); border-radius: var(--round); padding: 18px; box-shadow: var(--raise); }
+.card.hi { background: linear-gradient(165deg, color-mix(in srgb, var(--hi), rgb(var(--light)) 6%), var(--hi) 65%); }
+.stack > * + * { margin-top: 14px; }
+.row { display: flex; flex-wrap: wrap; gap: 10px 12px; align-items: center; }
 .between { justify-content: space-between; }
-.cards { display: grid; gap: 12px; grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); }
-.home { display: grid; gap: 12px; }
+.cards { display: grid; gap: 16px; grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); }
+.home { display: grid; gap: 16px; }
 @media (min-width: 1000px) { .home { grid-template-columns: minmax(0, 1.75fr) minmax(300px, 1fr); align-items: start; } }
-.facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(92px, 1fr)); gap: 8px 14px; }
-.facts div { display: grid; } .facts span { color: var(--mute); font-size: .82rem; } .facts b { font-variant-numeric: tabular-nums; }
-.price { font-size: clamp(2.4rem, 9vw, 3.4rem); font-weight: 700; line-height: 1.05; font-variant-numeric: tabular-nums; }
-.badge { display: inline-block; padding: 3px 12px; border-radius: 8px; font-weight: 700; background: var(--card2); color: var(--soft); white-space: nowrap; }
-.badge.big { font-size: 1.35rem; padding: 10px 20px; border-radius: 12px; }
-.badge.BUY { background: var(--up); color: var(--bg); } .badge.SELL { background: var(--down); color: var(--bg); }
-.pick { display: flex; flex-wrap: wrap; gap: 6px; }
-.pick button { padding: 0 14px; } .pick button[aria-pressed=true] { background: var(--hi); border-color: var(--gold); color: var(--gold); font-weight: 700; }
-.tabs { display: flex; gap: 4px; overflow-x: auto; border-bottom: 1px solid var(--line); margin: 0 -16px 14px; padding: 0 16px; scrollbar-width: none; }
-.tabs button { flex: none; border: 0; background: none; border-radius: 0; color: var(--mute); border-bottom: 3px solid transparent; }
-.tabs button[aria-selected=true] { color: var(--gold); font-weight: 700; border-bottom-color: var(--gold); }
-.plan { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
-.plan button { display: flex; justify-content: space-between; align-items: center; gap: 6px; background: var(--bg); border-color: transparent; padding: 0 12px; }
+/* the stage on Home: price, 3D gold bar, verdict */
+.stage { position: relative; display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 6px 12px; padding: 18px; border-radius: calc(var(--round) + 6px); background: radial-gradient(75% 95% at 62% 0%, var(--lamp), transparent 75%), var(--face); box-shadow: var(--float); }
+.stage [data-bar] { height: 136px; margin: -14px -14px -8px -6px; } .stage [data-bar] canvas { display: block; width: 100%; height: 100%; }
+.stage .verdict { grid-column: 1 / -1; display: grid; gap: 16px; }
+.stage .verdict .row { flex-wrap: nowrap; gap: 16px; }
+@media (min-width: 760px) {
+  .stage { grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr) minmax(0, 1.1fr); padding: 22px 28px; }
+  .stage [data-bar] { height: 220px; margin: -16px 0; } .stage .verdict { grid-column: auto; }
+}
+.facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(92px, 1fr)); gap: 10px 14px; }
+.facts div { display: grid; } .facts span { color: var(--mute); font-size: .84rem; } .facts b { font-variant-numeric: tabular-nums; }
+.price { --e: color-mix(in srgb, var(--gold), #000 45%); font-size: clamp(2.35rem, 5.2vw, 4rem); font-weight: 700; letter-spacing: -.02em; line-height: 1.1; font-variant-numeric: tabular-nums; text-shadow: 0 calc(1px * var(--depth)) 0 var(--e), 0 calc(2px * var(--depth)) 0 var(--e), 0 calc(3px * var(--depth)) 0 var(--e), 0 calc(10px * var(--depth)) 16px rgb(var(--shade) / var(--dark)); }
+.badge { display: inline-block; padding: 3px 12px; border-radius: 9px; font-weight: 700; background: var(--card2); color: var(--soft); white-space: nowrap; box-shadow: inset 0 1px 0 rgb(255 255 255 / .25), 0 2px 0 color-mix(in srgb, var(--card2), #000 45%); }
+.badge.BUY { --c: var(--up); } .badge.SELL { --c: var(--down); }
+.badge:is(.BUY, .SELL) { background: linear-gradient(180deg, color-mix(in srgb, var(--c), rgb(var(--light)) 14%), var(--c)); color: var(--screen); box-shadow: inset 0 1px 0 rgb(255 255 255 / .4), 0 2px 0 color-mix(in srgb, var(--c), #000 45%); }
+.badge.big { flex: none; background: linear-gradient(180deg, color-mix(in srgb, var(--c, var(--line)), rgb(var(--light)) 14%), var(--c, var(--line))); font-size: 1.5rem; padding: 12px 22px; border-radius: 16px; box-shadow: inset 0 1px 0 rgb(255 255 255 / .35), 0 calc(6px * var(--depth)) 0 color-mix(in srgb, var(--c, var(--line)), #000 40%), 0 calc(16px * var(--depth)) 24px rgb(var(--shade) / var(--dark)); }
+.pick { display: flex; flex-wrap: wrap; gap: 8px; }
+.pick button { padding: 0 14px; }
+.tabs { display: flex; gap: 4px; overflow-x: auto; margin-bottom: 18px; padding: 5px 5px 8px; border-radius: 18px; background: var(--screen); box-shadow: var(--well); scrollbar-width: none; }
+.tabs button { flex: none; background: none; box-shadow: none; color: var(--mute); border-radius: 13px; }
+.tabs button[aria-selected=true] { color: var(--gold); font-weight: 700; background: linear-gradient(180deg, color-mix(in srgb, var(--card2), rgb(var(--light)) 9%), var(--card2)); box-shadow: inset 0 1px 0 rgb(var(--light) / var(--shine)), 0 var(--key) 0 var(--side); }
+.plan { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.plan button { display: flex; justify-content: space-between; align-items: center; gap: 6px; padding: 0 12px; background: var(--screen); box-shadow: var(--well); }
+.plan button:active:not(:disabled) { transform: scale(.97); }
 .plan span { color: var(--mute); font-size: .86rem; } .plan b { font-variant-numeric: tabular-nums; }
 .scroll { overflow-x: auto; }
-table { width: 100%; border-collapse: collapse; } th, td { text-align: left; padding: 9px 8px; border-bottom: 1px solid var(--line); vertical-align: top; }
+table { width: 100%; border-collapse: collapse; } th, td { text-align: left; padding: 10px 8px; border-bottom: 1px solid var(--line); vertical-align: top; } tbody tr:last-child td { border-bottom: 0; }
 th { color: var(--mute); font-weight: 500; font-size: .84rem; } td.r, th.r { text-align: right; font-variant-numeric: tabular-nums; }
 tr[data-act] { cursor: pointer; } tr[data-act]:hover td { background: var(--card2); }
-.chart { position: relative; background: var(--card); border-radius: var(--round); overflow: hidden; }
-.chart canvas { display: block; width: 100%; touch-action: pan-y; cursor: grab; }
-.note { padding: 12px 16px; border-radius: var(--round); background: var(--hi); }
+/* the chart is a screen sunk into a frame */
+.chart { position: relative; padding: 7px; background: var(--face); border-radius: var(--round); box-shadow: var(--raise); }
+.chart canvas { display: block; width: 100%; touch-action: pan-y; cursor: grab; border-radius: calc(var(--round) - 6px); background: linear-gradient(180deg, color-mix(in srgb, var(--screen), var(--card) 55%), var(--screen)); }
+.chart::after { content: ""; position: absolute; inset: 7px; border-radius: calc(var(--round) - 6px); box-shadow: var(--well); pointer-events: none; }
+.note { padding: 14px 18px; border-radius: var(--round); background: var(--hi); box-shadow: var(--raise); }
 .bad { background: color-mix(in srgb, var(--down) 18%, var(--bg)); }
-#chat { display: grid; gap: 10px; } .msg { padding: 12px 16px; border-radius: var(--round); background: var(--card); max-width: 74ch; overflow-wrap: anywhere; } .msg.me { background: var(--hi); justify-self: end; }
+#chat { display: grid; gap: 14px; } .msg { padding: 14px 18px; border-radius: var(--round) var(--round) var(--round) 6px; background: var(--face); box-shadow: var(--raise); max-width: 74ch; overflow-wrap: anywhere; } .msg.me { background: var(--hi); justify-self: end; border-radius: var(--round) var(--round) 6px var(--round); }
 .msg :is(h3, p, ul) + :is(h3, p, ul) { margin-top: 8px; } .msg ul { padding-left: 20px; margin: 0; }
-.field { display: grid; gap: 4px; } .check { display: flex; gap: 10px; align-items: center; min-height: 44px; }
-#toast { position: fixed; left: 50%; bottom: 84px; transform: translateX(-50%); background: var(--ink); color: var(--bg); padding: 8px 16px; border-radius: 10px; opacity: 0; pointer-events: none; transition: opacity .2s; z-index: 9; }
-#toast.on { opacity: 1; }
-@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+.field { display: grid; gap: 6px; } .check { display: flex; gap: 10px; align-items: center; min-height: 44px; }
+#toast { position: fixed; left: 50%; bottom: 104px; transform: translate(-50%, 8px); background: var(--ink); color: var(--bg); padding: 10px 18px; border-radius: 14px; box-shadow: var(--float); opacity: 0; pointer-events: none; transition: opacity .2s, transform .2s var(--ease); z-index: 9; }
+#toast.on { opacity: 1; transform: translate(-50%, 0); }
+/* motion: cards lean toward the mouse, and a new screen swings into place */
+.cards > .card.lean { transform: perspective(900px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg)) translateY(-3px); box-shadow: var(--float); }
+.cards > .card { transition: transform .25s var(--ease), box-shadow .25s; }
+@keyframes swing { from { transform: perspective(1200px) translateY(26px) rotateX(-9deg); } }
+#view.enter > .stack > *, #view.enter > .cards > * { transform-origin: 50% 0; animation: swing .45s var(--ease) backwards; }
+#view.enter > * > :nth-child(2) { animation-delay: .04s; } #view.enter > * > :nth-child(n+3) { animation-delay: .08s; }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } .cards > .card.lean { transform: none; } }
 </style>
 </head>
 <body>
@@ -141,6 +180,11 @@ tr[data-act] { cursor: pointer; } tr[data-act]:hover td { background: var(--card
 const CONFIG = {
   appName: 'Gold Signals',
   symbol: 'XAU/USD',
+
+  /* 3D parts: set any of these to false to switch it off. How deep cards and buttons look is --depth in PART 1 */
+  look3d: { goldBar: true, barMoves: true, solidCandles: true, cardsLean: true },
+  barText: ['FINE GOLD', '999.9'],   // stamped on the gold bar
+
 
   /* bottom bar, and the tabs inside Analysis: reorder, rename or delete a line to hide it */
   screens: [['home', 'Home'], ['chart', 'Chart'], ['analysis', 'Analysis'], ['ai', 'Ask AI'], ['more', 'More']],
@@ -954,7 +998,7 @@ const S = {   // everything the app remembers while open
   set: { balance: CONFIG.balance, riskPct: CONFIG.riskPct, look: 'midnight', off: [], tdKey: '', gemKey: '', ...store.get('settings', {}) },
   c: {}, at: {}, vol: {}, err: '', saved: false, journal: store.get('journal', []), news: store.get('news', null), newsBusy: false, newsErr: '',
   chat: [], chatBusy: false, draft: store.get('draft', ''), picture: null, bestTf: 'all', testId: null, picked: null,
-  layers: store.get('layers', { ema: true, bands: false, pivots: true, gaps: false, boxes: false, plan: true }), lower: store.get('lower', 'none'), view: { n: 90, off: 0 },
+  layers: { solid: CONFIG.look3d.solidCandles, ema: true, bands: false, pivots: true, gaps: false, boxes: false, plan: true, ...store.get('layers', {}) }, lower: store.get('lower', 'none'), view: { n: innerWidth < 560 ? 42 : 90, off: 0 },
 };
 if (!tfOf(S.tf)) S.tf = TFS[0].id;
 const saveSettings = () => store.set('settings', S.set);
@@ -1186,15 +1230,18 @@ const SCREENS = {
     const next = (S.news?.calendar || []).find(e => Date.parse(e.utc) > Date.now()), sorted = [...sig].sort((a, b) => (b.side !== WAIT) - (a.side !== WAIT));
     return `<div class="stack">
       ${pause ? `<div class="note bad"><b>News pause, no new trades.</b> ${esc(pause.event)} at ${pk(Date.parse(pause.utc))} PKT.</div>` : ''}
+      <div class="stage">
+        <div><div class="price">${f2(x.c)}</div>
+          <span class="${ch >= 0 ? 'up' : 'down'} num"><b>${ch >= 0 ? '+' : ''}${f2(ch)} (${f2(100 * ch / prev.c)}%)</b></span><br><small>this ${tfOf(S.tf).label} candle<br>${sessionName(new Date().getUTCHours())} session</small></div>
+        <div data-bar="${side}"></div>
+        <div class="verdict"><div class="row">${badge(side, true)}<div><h2>${pause ? 'Paused for news' : side === WAIT ? 'No clear signal' : `${side === BUY ? o.buys : o.sells} of ${o.total} strategies agree`}</h2><small>${o.buys} buy, ${o.sells} sell, ${o.total - o.buys - o.sells} wait</small></div></div>
+          ${ht && hi.id !== S.tf ? `<p class="mute">${hi.label} trend is ${({ UP: 'up', DOWN: 'down', RANGE: 'sideways' })[ht]}${side === WAIT ? '.' : (side === BUY) === (ht === 'UP') && ht !== 'RANGE' ? ', which agrees with the signal.' : ', which does not support the signal: riskier.'}</p>` : ''}</div>
+      </div>
       <div class="home">
-        <div class="stack">
-          <div class="row between"><div><div class="price">${f2(x.c)}</div>
-            <span class="${ch >= 0 ? 'up' : 'down'} num"><b>${ch >= 0 ? '+' : ''}${f2(ch)} (${f2(100 * ch / prev.c)}%)</b></span> <small>on this ${tfOf(S.tf).label} candle, ${sessionName(new Date().getUTCHours())} session</small></div>${tfPick()}</div>
+        <div class="stack">${tfPick()}
           <div class="chart"><canvas data-chart="small"></canvas></div>
         </div>
         <div class="stack">
-          <div class="card stack"><div class="row">${badge(side, true)}<div><h2>${pause ? 'Paused for news' : side === WAIT ? 'No clear signal' : `${side === BUY ? o.buys : o.sells} of ${o.total} strategies agree`}</h2><small>${o.buys} buy, ${o.sells} sell, ${o.total - o.buys - o.sells} wait</small></div></div>
-            ${ht && hi.id !== S.tf ? `<p class="mute">${hi.label} trend is ${({ UP: 'up', DOWN: 'down', RANGE: 'sideways' })[ht]}${side === WAIT ? '.' : (side === BUY) === (ht === 'UP') && ht !== 'RANGE' ? ', which agrees with the signal.' : ', which does not support the signal: riskier.'}</p>` : ''}</div>
           <div class="card stack"><h2>Trade plan</h2>${lead ? `<p class="soft">${side} from ${esc(lead.name)}</p>${planBox(lead.plan)}<small>${recs[lead.id]?.n ? `Past test on ${tfOf(S.tf).label}: won ${recs[lead.id].wins} of ${recs[lead.id].n}. ` : ''}Tap a price to copy it.</small>` : `<p class="soft">${pause ? 'Wait until the news has passed.' : 'No trade right now. The strategies do not agree, so wait for a clear BUY or SELL.'}</p>`}</div>
           <div class="card facts">${today.length > 1 ? fact('Today high', f2(max(...today.map(b => b.h)))) + fact('Today low', f2(min(...today.map(b => b.l)))) : ''}${fact('Pivot', p ? f2(p.center) : '-')}${fact('RSI', f1(rsi(c, s.rsiPeriod)[i]))}${fact('ATR', f2(atrOf(c)[i]))}${fact('ADX', f1(adxOf(c)[i]))}${fact('Stochastic', f1(stochastic(c).k[i]))}${fact('MACD', f2(macd(c).hist[i]))}</div>
           <div class="card"><h3>Next big US news</h3><p class="mute">${next ? `${esc(next.event)}, ${pk(Date.parse(next.utc))} PKT` : S.news ? 'Nothing found for the coming days.' : 'Not loaded yet.'} <button data-act="go" data-v="news" style="margin-top:8px">Open fundamentals</button></p></div>
@@ -1208,7 +1255,7 @@ const SCREENS = {
 
   chart() {
     if (!S.c[S.tf]) return loading('the chart');
-    const L = { ema: 'EMAs', bands: 'Bollinger', pivots: 'Pivots', gaps: 'Fair value gaps', boxes: '3 Candle boxes', plan: 'Trade plan' };
+    const L = { solid: '3D candles', ema: 'EMAs', bands: 'Bollinger', pivots: 'Pivots', gaps: 'Fair value gaps', boxes: '3 Candle boxes', plan: 'Trade plan' };
     return `<div class="stack"><div class="row between">${tfPick()}<div class="pick"><button data-act="zoom" data-v="0.75" aria-label="Zoom in">+</button><button data-act="zoom" data-v="1.33" aria-label="Zoom out">−</button><button data-act="latest">Latest</button></div></div>
       <div class="chart"><canvas data-chart="big"></canvas></div>
       <div class="pick">${Object.entries(L).map(([k, v]) => `<button data-act="layer" data-v="${k}" aria-pressed="${!!S.layers[k]}">${v}</button>`).join('')}</div>
@@ -1232,7 +1279,7 @@ const SCREENS = {
   more() {
     const st = S.set, inClaude = source === 'connector';
     const tips = ['Make the main colour blue and all text bigger', 'Add a 30 minute timeframe', 'Only call a strategy Strong at 50% wins', 'Add a strategy: buy when RSI is under 25 and the candle closes green', 'Hide the Intraday tab and rename Best entries to Top trades', 'Show everything in Urdu'];
-    return `<div class="cards" style="grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));align-items:start">
+    return `<div class="cards still" style="grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));align-items:start">
       <div class="card stack"><h2>Change this app with one prompt</h2><p class="soft">Tell Claude what you want in plain words. Tap an example to copy it, or write your own.</p>${tips.map(t => `<button data-act="copy" data-v="${esc(t)}" style="width:100%;text-align:left;padding:10px 14px">${esc(t)}</button>`).join('')}</div>
       <div class="card stack"><h2>Risk</h2><label class="field"><span class="mute">Account balance ($)</span><input id="balance" type="number" min="0" inputmode="decimal" value="${esc(st.balance)}"></label><label class="field"><span class="mute">Risk per trade (%)</span><input id="riskPct" type="number" min="0" max="100" step="0.1" inputmode="decimal" value="${esc(st.riskPct)}"></label>
         <h2>Look</h2><div class="pick">${[['midnight', 'Midnight Gold'], ['light', 'Clean Light']].map(([k, v]) => `<button data-act="look" data-v="${k}" aria-pressed="${st.look === k}">${v}</button>`).join('')}</div></div>
@@ -1317,13 +1364,96 @@ function clock(until) {
   return h >= 48 ? `${floor(h / 24)}d ${h % 24}h` : h ? `${h}:${p(floor(s % 3600 / 60))}:${p(s % 60)}` : `${floor(s / 60)}:${p(s % 60)}`;
 }
 
+/* ---- the 3D gold bar on Home: drawn live on the graphics card, no picture files ---- */
+const BAR_SHADER = `precision highp float;
+uniform vec2 size, turn; uniform vec3 rim; uniform float bright; uniform sampler2D stamp;
+const vec3 B = vec3(1.5, .36, .74);                       // half length, height, width
+mat2 rot(float a) { float c = cos(a), s = sin(a); return mat2(c, -s, s, c); }
+float bar(vec3 p) {                                        // a cast bar: wide base, narrow top, soft edges
+  float t = .30 * (p.y + B.y); vec3 q = abs(p) - vec3(B.x - t, B.y, B.z - t) + .07;
+  return (length(max(q, 0.)) + min(max(q.x, max(q.y, q.z)), 0.) - .07) * .94;
+}
+vec3 normal(vec3 p) { vec2 e = vec2(.002, 0.); return normalize(vec3(bar(p + e.xyy) - bar(p - e.xyy), bar(p + e.yxy) - bar(p - e.yxy), bar(p + e.yyx) - bar(p - e.yyx))); }
+float box(vec2 p, vec2 c, vec2 s, float soft) { vec2 d = abs(p - c) - s; return 1. - smoothstep(-soft, soft, max(d.x, d.y)); }
+vec3 room(vec3 d) {                                        // the studio the gold reflects
+  vec3 c = mix(vec3(.17, .13, .09), vec3(.42, .38, .34), smoothstep(-.5, .9, d.y)) * bright;
+  vec2 up = d.xz / max(d.y, .05), side = vec2(d.x, d.y) / max(abs(d.z), .05);
+  if (d.y > .05) c += 1.55 * box(up, vec2(-.55, -1.0), vec2(.75, .55), .5) + 1.3 * box(up, vec2(1.35, -.7), vec2(.25, 1.3), .25);
+  if (d.z > 0.) c += 1.15 * box(side, vec2(-.75, -.12), vec2(.55, .3), .45) + .35 * box(side, vec2(1.2, -.2), vec2(.25, .6), .3);
+  return c + rim * 1.5 * smoothstep(.35, 1., d.x) * smoothstep(-.6, .2, d.y);
+}
+void main() {
+  vec2 uv = (2. * gl_FragCoord.xy - size) / min(size.y, size.x * .62);
+  vec3 ro = vec3(0., 4.3, 4.5), f = normalize(vec3(0., -.1, 0.) - ro), r = normalize(cross(f, vec3(0., 1., 0.))), rd = normalize(uv.x * r + uv.y * cross(r, f) + 4.3 * f);
+  mat2 yw = rot(turn.x), pt = rot(turn.y); vec3 o = ro, d = rd;
+  o.xz = yw * o.xz; d.xz = yw * d.xz; o.yz = pt * o.yz; d.yz = pt * d.yz;
+  float t = 4., near = 1e3; bool hit = false;
+  for (int i = 0; i < 64; i++) { float h = bar(o + d * t); near = min(near, h / t); if (h < .0012) { hit = true; break; } t += h; if (t > 9.) break; }
+  if (!hit) {                                              // table: contact shadow and a little gold glow
+    float k = (-B.y - ro.y) / rd.y; vec3 p = ro + rd * k; p.xz = yw * p.xz; float s = bar(vec3(p.x, -B.y + .1, p.z));
+    float a = .62 * exp(-max(s, 0.) * 5.5) + .20 * exp(-max(s, 0.) * 1.6); a *= smoothstep(.98, .5, max(abs(uv.y), abs(uv.x) * size.y / size.x) * min(size.y, size.x * .62) / size.y);
+    vec3 glow = vec3(.55, .38, .10) * .35 * exp(-max(s, 0.) * 3.2) * a; float edge = clamp(1. - near * size.y * 1.2, 0., 1.);
+    gl_FragColor = vec4(mix(glow, vec3(.55, .40, .14), edge * .6), max(a, edge * .8)); return;
+  }
+  vec3 p = o + d * t, n = normal(p); float cut = 0., lip = 0.;
+  n = normalize(n + .012 * vec3(sin(p.x * 7. + p.z * 3.), 0., sin(p.z * 9. - p.x * 4.)));   // cast metal is never perfectly flat
+  if (n.y > .9) {                                          // press the text into the top face
+    vec2 m = vec2(p.x / 2.5, p.z / 1.04) + .5, e = vec2(.004, 0.); m.y = 1. - m.y;
+    cut = texture2D(stamp, m).r; vec2 dg = vec2(texture2D(stamp, m + e.xy).r - texture2D(stamp, m - e.xy).r, texture2D(stamp, m + e.yx * 2.).r - texture2D(stamp, m - e.yx * 2.).r);
+    n = normalize(n + vec3(dg.x, 0., -dg.y) * .85);
+  }
+  vec3 w = reflect(d, n), v = n; w.yz = w.yz * pt; w.xz = w.xz * yw; v.yz = v.yz * pt; v.xz = v.xz * yw;
+  float fres = pow(1. - max(dot(n, -d), 0.), 5.), low = smoothstep(-B.y - .05, .1, p.y);
+  vec3 gold = mix(vec3(1., .70, .25), vec3(1., .93, .74), fres), c = gold * (room(w) + .16 * room(v));
+  c *= mix(.55, 1., low) * (1. - .6 * cut);
+  c = c / (1. + .32 * c); c = pow(c, vec3(.80));
+  gl_FragColor = vec4(min(c, 1.), 1.);
+}`;
+const calm = matchMedia('(prefers-reduced-motion: reduce)');
+const goldBar = { cv: null, gl: null, on: false, x: 0, y: 0, tx: 0, ty: 0, last: 0, still: false };
+function setupBar() {
+  const cv = document.createElement('canvas'), gl = cv.getContext('webgl', { alpha: true, antialias: false, powerPreference: 'low-power' }); goldBar.cv = cv; goldBar.gl = null; if (!gl) return;
+  const pr = gl.createProgram();
+  for (const [type, src] of [[gl.VERTEX_SHADER, 'attribute vec2 a; void main() { gl_Position = vec4(a, 0., 1.); }'], [gl.FRAGMENT_SHADER, BAR_SHADER]]) { const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s); if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) { console.warn(gl.getShaderInfoLog(s)); return; } gl.attachShader(pr, s); }
+  gl.linkProgram(pr); if (!gl.getProgramParameter(pr, gl.LINK_STATUS)) return; gl.useProgram(pr);
+  gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW); gl.enableVertexAttribArray(0); gl.bindAttribLocation(pr, 0, 'a'); gl.vertexAttribPointer(gl.getAttribLocation(pr, 'a'), 2, gl.FLOAT, false, 0, 0);
+  const t = document.createElement('canvas'), g = t.getContext('2d'); t.width = 1024; t.height = 512; g.fillStyle = '#000'; g.fillRect(0, 0, 1024, 512); g.filter = 'blur(2px)'; g.strokeStyle = g.fillStyle = '#fff'; g.lineWidth = 9; g.beginPath(); g.roundRect(40, 36, 944, 440, 46); g.stroke(); g.textAlign = 'center'; g.textBaseline = 'middle';
+  CONFIG.barText.forEach((w, i, all) => { g.font = `700 ${i ? 212 : 140}px ${getComputedStyle(document.body).fontFamily}`; g.fillText(w, 512, all.length === 1 ? 262 : i ? 340 : 148, 840); });
+  gl.bindTexture(gl.TEXTURE_2D, gl.createTexture()); gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, t);
+  for (const k of [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T]) gl.texParameteri(gl.TEXTURE_2D, k, gl.CLAMP_TO_EDGE); gl.generateMipmap(gl.TEXTURE_2D); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
+  goldBar.at = Object.fromEntries(['size', 'turn', 'rim', 'bright'].map(k => [k, gl.getUniformLocation(pr, k)])); goldBar.gl = gl;
+  cv.addEventListener('webglcontextlost', () => { goldBar.cv = goldBar.gl = null; cv.remove(); });
+}
+function drawBar(now) {
+  const { cv, gl, at } = goldBar, slot = cv.parentElement, dpr = min(devicePixelRatio || 1, 2), w = round(cv.clientWidth * dpr), h = round(cv.clientHeight * dpr); if (!w || !h) return;
+  if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; }
+  goldBar.x += (goldBar.tx - goldBar.x) * 0.08; goldBar.y += (goldBar.ty - goldBar.y) * 0.08;
+  const sway = goldBar.still || calm.matches ? 0 : Math.sin(now / 2600) * 0.16;
+  gl.viewport(0, 0, w, h); gl.uniform2f(at.size, w, h); gl.uniform2f(at.turn, 0.36 + sway + goldBar.x * 0.5, goldBar.y * 0.22);
+  gl.uniform3f(at.rim, ...({ BUY: [0.05, 0.62, 0.42], SELL: [0.9, 0.18, 0.18] }[slot.dataset.bar] || [0.75, 0.62, 0.4])); gl.uniform1f(at.bright, S.set.look === 'light' ? 1.3 : 1);
+  gl.drawArrays(gl.TRIANGLES, 0, 3);
+}
+function mountBar() {   // one canvas is kept and moved, so refreshing the page never starts a second one
+  const slot = document.querySelector('[data-bar]'); if (!slot || !CONFIG.look3d.goldBar) return;
+  if (!goldBar.cv) setupBar(); if (!goldBar.gl) return;
+  slot.replaceChildren(goldBar.cv); goldBar.cv.setAttribute('aria-hidden', 'true'); drawBar(goldBar.last);
+  if (!goldBar.timed) { const t = performance.now(); goldBar.gl.readPixels(0, 0, 1, 1, goldBar.gl.RGBA, goldBar.gl.UNSIGNED_BYTE, new Uint8Array(4)); drawBar(0); const u = performance.now(); goldBar.gl.readPixels(0, 0, 1, 1, goldBar.gl.RGBA, goldBar.gl.UNSIGNED_BYTE, new Uint8Array(4)); goldBar.still = performance.now() - u > 45; goldBar.timed = t > 0; }   // too slow a machine: keep the bar still
+  if (goldBar.on || goldBar.still || calm.matches || !CONFIG.look3d.barMoves) return;
+  goldBar.on = true; requestAnimationFrame(barLoop);
+}
+function barLoop(now) {   // about 30 frames a second, and only while the bar can be seen
+  if (!goldBar.cv?.isConnected || !goldBar.gl) { goldBar.on = false; return; }
+  requestAnimationFrame(barLoop); if (now - goldBar.last < 30 || goldBar.cv.getBoundingClientRect().bottom < 0) return;
+  goldBar.last = now; drawBar(now);
+}
+
 /* ---- the candlestick chart ---- */
 function paint(cv) {
   const all = S.c[S.tf]; if (!all) return;
   const big = cv.dataset.chart === 'big', W = cv.clientWidth, H = big ? max(380, min(innerHeight * 0.62, 640)) : W < 560 ? 280 : 400, dpr = devicePixelRatio || 1;
   cv.style.height = H + 'px'; cv.width = W * dpr; cv.height = H * dpr; const g = cv.getContext('2d'); g.scale(dpr, dpr);
   const css = getComputedStyle(document.documentElement), C = k => css.getPropertyValue('--' + k).trim(), R = 66, B = 22, pane = big && S.lower !== 'none' ? 96 : 0, PH = H - B - pane;
-  const n = min(big ? S.view.n : W < 560 ? 50 : 90, all.length), off = big ? min(S.view.off, all.length - n) : 0, end = all.length - off, st = end - n, vis = all.slice(st, end), cw = (W - R) / n;
+  const n = min(big ? S.view.n : W < 560 ? 36 : 64, all.length), off = big ? min(S.view.off, all.length - n) : 0, end = all.length - off, st = end - n, vis = all.slice(st, end), cw = (W - R) / n;
   const plan = big && S.layers.plan && S.picked?.tf === S.tf ? S.picked.plan : (!big || (S.layers.plan && !S.picked)) && ( !newsPause()) ? signalsNow().find(z => z.side !== WAIT && z.side === overall(signalsNow()).side)?.plan : null;
   let hi = max(...vis.map(x => x.h)), lo = min(...vis.map(x => x.l)); const span = hi - lo || 1;
   if (plan && !off) for (const v of [plan.stop, plan.tp1, plan.tp2]) if (v < hi + span && v > lo - span) { hi = max(hi, v); lo = min(lo, v); }
@@ -1339,7 +1469,17 @@ function paint(cv) {
   if (big && S.layers.boxes) for (const z of boxesOf(S.tf) || []) if (z.i >= st && z.i < end) { g.strokeStyle = C(z.side === BUY ? 'up' : 'down'); g.lineWidth = 1.5; g.strokeRect(X(z.i) - cw / 2, y(z.hi), cw * 8, y(z.lo) - y(z.hi)); }
   if (big && S.layers.pivots) for (const l of pivotsNow()?.levels || []) if (l.p < hi && l.p > lo) { const c = C(l.name[0] === 'R' ? 'down' : l.name[0] === 'S' ? 'up' : 'gold'); line(0, y(l.p), W, y(l.p), c, 1, [6, 5]); g.fillStyle = c; g.fillText(`${l.name}${l.strong ? ' strong' : ''}`, 6, y(l.p) - 8); }
   const curve = (v, c, w = 1.5) => { g.strokeStyle = c; g.lineWidth = w; g.beginPath(); let on = false; for (let i = st; i < end; i++) { if (!Number.isFinite(v[i])) { on = false; continue; } on ? g.lineTo(X(i), y(v[i])) : g.moveTo(X(i), y(v[i])); on = true; } g.stroke(); };
-  for (let i = st; i < end; i++) { const b = all[i], c = C(b.c >= b.o ? 'up' : 'down'), bw = max(1, cw * 0.64); line(X(i), y(b.h), X(i), y(b.l), c); g.fillStyle = c; g.fillRect(X(i) - bw / 2, y(max(b.o, b.c)), bw, max(1, abs(y(b.o) - y(b.c)))); }
+  const col = { up: C('up'), down: C('down') }, bw = max(1, cw * 0.62), deep = S.layers.solid && cw > 3.4 ? min(9, cw * 0.36) : 0, rise = deep * 0.6;
+  const face = (pts, c, tint, a) => { g.beginPath(); pts.forEach(([px, py], k) => k ? g.lineTo(px, py) : g.moveTo(px, py)); g.closePath(); g.fillStyle = c; g.fill(); g.globalAlpha = a; g.fillStyle = tint; g.fill(); g.globalAlpha = 1; };
+  for (let i = st; i < end; i++) {   // the front face always sits on the true open and close; the 3D sides go behind it
+    const b = all[i], c = col[b.c >= b.o ? 'up' : 'down'], x0 = X(i) - bw / 2, x1 = x0 + bw, t = y(max(b.o, b.c)), u = max(t + 1, y(min(b.o, b.c)));
+    line(X(i), y(b.h), X(i), y(b.l), c, deep ? max(1.2, cw * 0.13) : 1);
+    if (!deep) { g.fillStyle = c; g.fillRect(x0, t, bw, u - t); continue; }
+    face([[x1, t], [x1 + deep, t - rise], [x1 + deep, u - rise], [x1, u]], c, '#000', 0.5);
+    face([[x0, t], [x0 + deep, t - rise], [x1 + deep, t - rise], [x1, t]], c, '#fff', 0.5);
+    face([[x0, t], [x1, t], [x1, u], [x0, u]], c, '#000', 0.06);
+    if (bw > 4) { g.globalAlpha = 0.28; g.fillStyle = '#fff'; g.fillRect(x0, t, bw * 0.28, u - t); g.globalAlpha = 1; }
+  }
   const s = CONFIG.strategy;
   if (S.layers.ema) { curve(ema(all, s.emaFast), C('blue')); curve(ema(all, s.emaSlow), C('gold')); if (big) curve(ema(all, s.emaTrend), C('soft')); }
   if (big && S.layers.bands) { const b = bollinger(all, s.bbPeriod, s.bbStd); curve(b.up, C('mute'), 1); curve(b.lo, C('mute'), 1); }
@@ -1377,6 +1517,7 @@ function draw(force) {
   $('view').dataset.now = S.screen === 'more' || S.screen === 'ai' ? S.screen : S.screen + S.tab;
   if (same) { document.querySelectorAll('#view details').forEach((d, i) => { d.open = !!open[i]; }); if (x) document.querySelector('.tabs').scrollLeft = x; }
   else document.querySelector('.tabs [aria-selected=true]')?.scrollIntoView({ block: 'nearest', inline: 'center' });
+  $('view').classList.toggle('enter', !same); mountBar();
   document.querySelectorAll('canvas[data-chart]').forEach(paint);
 }
 let toastTimer; const toast = t => { $('toast').textContent = t; $('toast').className = 'on'; clearTimeout(toastTimer); toastTimer = setTimeout(() => { $('toast').className = ''; }, 1800); };
@@ -1420,7 +1561,16 @@ let drag = null;
 document.addEventListener('pointerdown', e => { if (e.target.dataset?.chart === 'big') drag = { cv: e.target, x: e.clientX, off: S.view.off }; });
 document.addEventListener('pointermove', e => { if (!drag) return; const all = S.c[S.tf], cw = (drag.cv.clientWidth - 66) / S.view.n; S.view.off = max(0, min(all.length - S.view.n, drag.off + round((e.clientX - drag.x) / cw))); if (drag.cv.isConnected) paint(drag.cv); else drag = null; });
 for (const n of ['pointerup', 'pointercancel']) document.addEventListener(n, () => { drag = null; });
-let sized; addEventListener('resize', () => { clearTimeout(sized); sized = setTimeout(() => document.querySelectorAll('canvas[data-chart]').forEach(paint), 100); });
+/* 3D: the gold bar and the cards turn toward the pointer */
+let leaning = null; const mouse = matchMedia('(hover: hover) and (pointer: fine)');
+document.addEventListener('pointermove', e => {
+  goldBar.tx = e.clientX / innerWidth - 0.5; goldBar.ty = e.clientY / innerHeight - 0.5;
+  const card = CONFIG.look3d.cardsLean && mouse.matches && !calm.matches ? e.target.closest?.('.cards:not(.still) > .card') : null;
+  if (leaning && leaning !== card) leaning.classList.remove('lean'); leaning = card; if (!card) return;
+  const r = card.getBoundingClientRect(), px = max(-0.5, min(0.5, (e.clientX - r.left) / r.width - 0.5)), py = max(-0.5, min(0.5, (e.clientY - r.top) / r.height - 0.5));
+  card.classList.add('lean'); card.style.setProperty('--ry', f1(px * 7) + 'deg'); card.style.setProperty('--rx', f1(py * -7) + 'deg');
+});
+let sized; addEventListener('resize', () => { clearTimeout(sized); sized = setTimeout(() => { document.querySelectorAll('canvas[data-chart]').forEach(paint); if (goldBar.cv?.isConnected && goldBar.gl) drawBar(goldBar.last); }, 100); });
 const fromHash = () => { const h = location.hash.slice(1); if (CONFIG.screens.some(x => x[0] === h)) S.screen = h; };
 addEventListener('hashchange', () => { fromHash(); redraw(); });
 document.addEventListener('visibilitychange', () => { if (!document.hidden) refresh(); });
